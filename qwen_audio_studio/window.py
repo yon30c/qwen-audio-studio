@@ -187,7 +187,7 @@ class VoiceCloneProfileDialog(QDialog):
         self.preview_button.clicked.connect(self._toggle_preview)
         self.record_status = QLabel("Puedes elegir un archivo o grabar una muestra con el micrófono.")
         self.record_status.setWordWrap(True)
-        self.record_status.setStyleSheet("color:#687984")
+        self.record_status.setStyleSheet("color:#91a1b2")
 
         audio_row = QHBoxLayout()
         audio_row.addWidget(self.audio_path_edit, 1)
@@ -501,118 +501,122 @@ class MainWindow(QMainWindow):
         self.setStyleSheet(
             """
             QMainWindow, QWidget {
-                background: #f4f7f9;
-                color: #203442;
+                background: #171d25;
+                color: #dce5ee;
                 font-family: "Segoe UI";
                 font-size: 9pt;
             }
-            QLabel { background: transparent; }
-            QLabel#title { font-size: 18pt; font-weight: 750; color: #142d3b; }
-            QLabel#subtitle, QLabel#muted { color: #71828d; }
+            QLabel { background: transparent; color: #dce5ee; }
+            QLabel#title { font-size: 18pt; font-weight: 750; color: #edf4fa; }
+            QLabel#subtitle, QLabel#muted { color: #91a1b2; }
             QLabel#connectionBadge {
-                background: #244b55; color: #eaf5f4;
-                border: 1px solid #3d6870; border-radius: 12px;
+                background: #263d46; color: #c8e8e2;
+                border: 1px solid #365b62; border-radius: 12px;
                 padding: 6px 11px; font-size: 8pt; font-weight: 650;
             }
             QFrame#card, QGroupBox {
-                background: #ffffff; border: 1px solid #e1e9ed; border-radius: 12px;
+                background: #202a35; border: 1px solid #344251; border-radius: 12px;
             }
             QFrame#appHeader {
-                background: #173b49; border: 1px solid #214d5a; border-radius: 13px;
+                background: #101c27; border: 1px solid #263b49; border-radius: 13px;
             }
             QLabel#brandMark {
                 background: #25a092; color: #ffffff; border-radius: 10px;
                 font-size: 10pt; font-weight: 800;
             }
             QLabel#headerTitle {
-                background: transparent; color: #ffffff; font-size: 15pt; font-weight: 750;
+                background: transparent; color: #f4f8fb; font-size: 15pt; font-weight: 750;
             }
-            QLabel#headerSubtitle { background: transparent; color: #c2d7dc; font-size: 8pt; }
+            QLabel#headerSubtitle { background: transparent; color: #a9bdc9; font-size: 8pt; }
             QGroupBox {
                 margin-top: 12px; padding: 15px 12px 10px 12px; font-weight: 700;
             }
             QGroupBox::title {
-                subcontrol-origin: margin; left: 13px; padding: 0 6px; color: #385360;
+                subcontrol-origin: margin; left: 13px; padding: 0 6px; color: #b8c8d5;
             }
             QTabWidget::pane { border: 0; background: transparent; top: 2px; }
             QTabBar::tab {
-                background: #e9eff2; color: #607581; border: 1px solid transparent;
+                background: #273440; color: #aab9c6; border: 1px solid transparent;
                 border-radius: 8px; padding: 8px 15px; margin: 2px 5px 5px 0;
                 min-width: 76px; font-weight: 600;
             }
-            QTabBar::tab:hover { background: #e0eaed; color: #294b58; }
+            QTabBar::tab:hover { background: #334452; color: #e0ebf2; }
             QTabBar::tab:selected {
-                background: #dff2ee; color: #08776d; border-color: #bfe5dc; font-weight: 750;
+                background: #214b49; color: #83d8c9; border-color: #34776d; font-weight: 750;
             }
             QLineEdit, QPlainTextEdit, QComboBox, QSpinBox, QTableWidget {
-                background: #ffffff; color: #203442;
-                border: 1px solid #d6e0e5; border-radius: 8px;
+                background: #151e28; color: #e0e8f0;
+                border: 1px solid #3a4a59; border-radius: 8px;
                 padding: 7px 10px;
-                selection-background-color: #bce8df; selection-color: #153c3b;
+                selection-background-color: #28665f; selection-color: #ffffff;
             }
             QLineEdit:hover, QPlainTextEdit:hover, QComboBox:hover, QSpinBox:hover {
-                border-color: #b8cbd2;
+                border-color: #58717f;
             }
             QLineEdit:focus, QPlainTextEdit:focus, QComboBox:focus, QSpinBox:focus {
                 border: 1px solid #39a99a;
             }
             QPlainTextEdit { padding: 10px; }
-            QPlainTextEdit#segmentPreview { background: #f8fafb; border-color: #e7edef; }
+            QPlainTextEdit#segmentPreview { background: #1a2530; border-color: #344251; }
             QComboBox::drop-down { border: 0; width: 24px; }
+            QComboBox QAbstractItemView {
+                background: #202a35; color: #e0e8f0; selection-background-color: #28665f;
+                border: 1px solid #3a4a59;
+            }
             QPushButton {
-                background: #ffffff; color: #36505d; border: 1px solid #d8e2e7;
+                background: #293642; color: #d7e2eb; border: 1px solid #40515f;
                 border-radius: 8px; padding: 8px 14px; min-height: 20px; font-weight: 650;
             }
-            QPushButton:hover { background: #f1f7f7; border-color: #b9d0d2; color: #1d5960; }
-            QPushButton:pressed { background: #e6f0ef; }
+            QPushButton:hover { background: #354653; border-color: #58717f; color: #ffffff; }
+            QPushButton:pressed { background: #1d4e4a; }
             QPushButton:disabled {
-                color: #a2afb5; background: #f2f5f6; border-color: #e5ebed;
+                color: #71808c; background: #222c36; border-color: #303d49;
             }
             QPushButton#primary {
                 background: #11877b; color: #ffffff; border-color: #11877b;
                 padding: 9px 16px; font-weight: 750;
             }
-            QPushButton#primary:hover { background: #0d756b; border-color: #0d756b; }
+            QPushButton#primary:hover { background: #159b8d; border-color: #159b8d; }
             QPushButton#primary:pressed { background: #0a625a; }
             QPushButton#secondary {
-                background: #eaf5f3; color: #176e67; border-color: #cce7e1;
+                background: #203f40; color: #8bd5c8; border-color: #35645e;
             }
-            QPushButton#secondary:hover { background: #dff0ec; }
+            QPushButton#secondary:hover { background: #28514e; }
             QHeaderView::section {
-                background: #f1f5f7; color: #526b77; padding: 9px 8px;
-                border: 0; border-bottom: 1px solid #e0e8eb; font-weight: 700;
+                background: #273440; color: #b9c8d4; padding: 9px 8px;
+                border: 0; border-bottom: 1px solid #3a4a59; font-weight: 700;
             }
             QPushButton#navButton {
-                background: transparent; color: #d9e9ec; border: 0;
+                background: transparent; color: #c0d0d9; border: 0;
                 border-radius: 7px; padding: 8px 12px; font-weight: 700;
             }
-            QPushButton#navButton:hover { background: rgba(255,255,255,0.12); }
+            QPushButton#navButton:hover { background: rgba(255,255,255,0.10); }
             QPushButton#navButton:checked {
-                background: #ffffff; color: #176e67;
+                background: #263f45; color: #83d8c9;
             }
             QTableWidget {
-                alternate-background-color: #f8fafb; gridline-color: transparent;
-                border-color: #e1e9ed; padding: 3px;
+                alternate-background-color: #1b2631; gridline-color: transparent;
+                border-color: #344251; padding: 3px;
             }
             QTableWidget::item { padding: 5px; }
-            QTableWidget::item:selected { background: #dff2ee; color: #173f43; }
-            QSplitter::handle { background: #e5ecef; }
-            QSplitter::handle:horizontal { width: 4px; }
+            QTableWidget::item:selected { background: #28544f; color: #e7f8f4; }
+            QSplitter::handle { background: #344251; }
             QScrollBar:vertical { background: transparent; width: 10px; margin: 3px; }
             QScrollBar::handle:vertical {
-                background: #c8d6dc; border-radius: 5px; min-height: 28px;
+                background: #526574; border-radius: 5px; min-height: 28px;
             }
-            QScrollBar::handle:vertical:hover { background: #aebfc7; }
+            QScrollBar::handle:vertical:hover { background: #6b8190; }
             QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
             QProgressBar {
-                background: #e7eef0; border: 0; border-radius: 5px;
-                height: 9px; text-align: center;
+                background: #2a3743; border: 0; border-radius: 5px;
+                height: 9px; text-align: center; color: #dce5ee;
             }
             QProgressBar::chunk { background: #20a092; border-radius: 5px; }
             QStatusBar {
-                background: #f4f7f9; color: #71828d;
-                border-top: 1px solid #e2e9ec; padding: 3px 6px;
+                background: #171d25; color: #91a1b2;
+                border-top: 1px solid #303d49; padding: 3px 6px;
             }
+            QToolTip { background: #263440; color: #edf4fa; border: 1px solid #526574; }
             """
         )
         central = QWidget()
@@ -795,7 +799,7 @@ class MainWindow(QMainWindow):
         segment_layout.setSpacing(6)
         segment_heading = QHBoxLayout()
         segment_title = QLabel("Fragmentación")
-        segment_title.setStyleSheet("font-weight:700; font-size:11pt; color:#183747")
+        segment_title.setStyleSheet("font-weight:700; font-size:11pt; color:#dce5ee")
         segment_heading.addWidget(segment_title)
         self.segment_summary = QLabel("Aún no has dividido el texto")
         self.segment_summary.setObjectName("muted")
@@ -933,7 +937,7 @@ class MainWindow(QMainWindow):
         destination_hint.setObjectName("muted")
         self.audio_output_label = QLabel("")
         self.audio_output_label.setWordWrap(True)
-        self.audio_output_label.setStyleSheet("font-weight:600; color:#243b49")
+        self.audio_output_label.setStyleSheet("font-weight:600; color:#dce5ee")
         self.open_output_button = QPushButton("Abrir carpeta")
         self.open_output_button.clicked.connect(self.open_audio_output_folder)
         destination_layout.addWidget(destination_hint)
@@ -1088,9 +1092,9 @@ class MainWindow(QMainWindow):
         if self.connection_worker and self.connection_worker.isRunning():
             return
         self.connection_status.setText("Comprobando…")
-        self.connection_status.setStyleSheet("color:#687984")
+        self.connection_status.setStyleSheet("color:#91a1b2")
         self.connection_badge.setText("Servidor · comprobando…")
-        self.connection_badge.setStyleSheet("color:#687984")
+        self.connection_badge.setStyleSheet("color:#91a1b2")
         self.check_button.setEnabled(False)
         self.connection_worker = ConnectionCheck(self.host_edit.text(), self.port_edit.value())
         self.connection_worker.result.connect(self._connection_result)
