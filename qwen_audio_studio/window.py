@@ -544,7 +544,8 @@ class MainWindow(QMainWindow):
             QTabBar::tab:selected {
                 background: #214b49; color: #83d8c9; border-color: #34776d; font-weight: 750;
             }
-            QLineEdit, QPlainTextEdit, QComboBox, QSpinBox, QTableWidget {
+            QLineEdit, QPlainTextEdit, QComboBox, QSpinBox, QTableWidget,
+            QTableView, QAbstractItemView {
                 background: #151e28; color: #e0e8f0;
                 border: 1px solid #3a4a59; border-radius: 8px;
                 padding: 7px 10px;
@@ -598,8 +599,11 @@ class MainWindow(QMainWindow):
                 alternate-background-color: #1b2631; gridline-color: transparent;
                 border-color: #344251; padding: 3px;
             }
-            QTableWidget::item { padding: 5px; }
+            QTableWidget::item { padding: 5px; background: transparent; color: #e0e8f0; }
             QTableWidget::item:selected { background: #28544f; color: #e7f8f4; }
+            QAbstractItemView::item { background: transparent; color: #e0e8f0; }
+            QAbstractItemView::item:selected { background: #28544f; color: #e7f8f4; }
+            QTableCornerButton::section { background: #273440; border: 0; }
             QSplitter::handle { background: #344251; }
             QScrollBar:vertical { background: transparent; width: 10px; margin: 3px; }
             QScrollBar::handle:vertical {
