@@ -44,6 +44,7 @@ from qwen_audio_studio.api_client import ApiError, QwenApiClient, ServerAddress
 from qwen_audio_studio.audio import export_mp3, join_wav_files, normalize_reference_audio
 from qwen_audio_studio.document_import import extract_document_text
 from qwen_audio_studio.generation import ConnectionCheck, GenerationWorker
+from qwen_audio_studio.full_synthesis import FullSynthesisDialog
 from qwen_audio_studio.segment_worker import SegmentWorker
 from qwen_audio_studio.storage import DEFAULT_AUDIO_OUTPUT, DEFAULT_ROOT, ProjectStore, profile_snapshot, utc_now
 from qwen_audio_studio.transcription import TranscriptionWorker
@@ -598,6 +599,10 @@ class MainWindow(QMainWindow):
         title_box.addWidget(subtitle)
         title_row.addLayout(title_box)
         title_row.addStretch(1)
+        self.full_synthesis_button = QPushButton("Síntesis completa")
+        self.full_synthesis_button.setToolTip("Sintetizar un texto completo en una sola solicitud con una voz clonada.")
+        self.full_synthesis_button.clicked.connect(self.open_full_synthesis)
+        title_row.addWidget(self.full_synthesis_button)
         self.connection_badge = QLabel("Servidor · comprobando")
         self.connection_badge.setObjectName("connectionBadge")
         title_row.addWidget(self.connection_badge)
@@ -1650,6 +1655,18 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage(f"MP3 exportado · {destination}", 7000)
         except Exception as exc:
             QMessageBox.warning(self, "No se pudo exportar MP3", str(exc))
+
+    def open_full_synthesis(self):
+        profiles = self.store.load_profiles()
+        output_dir = self.settings.get("audio_output_dir", str(DEFAULT_AUDIO_OUTPUT))
+        dialog = FullSynthesisDialog(
+            self.host_edit.text().strip(),
+            self.port_edit.value(),
+            profiles,
+            output_dir,
+            self,
+        )
+        dialog.exec()
 
     def closeEvent(self, event):
         if self.worker and self.worker.isRunning():
