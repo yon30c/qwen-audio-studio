@@ -34,6 +34,12 @@ python -m qwen_audio_studio
 
 Or install only the core desktop dependencies with `python -m pip install -e .`.
 
+## Full-text synthesis
+
+The desktop client includes a separate **Full Synthesis** window for sending an entire text in one API job with a saved cloned-voice profile. This mode does not split the text or create chapter segments. If the API rejects the text length, the error is shown and the text is not automatically split or resubmitted. The resulting WAV is saved to the selected output folder.
+
+Only cloned-voice profiles with an available reference WAV and its reference transcript can be selected.
+
 ## FFmpeg
 
 Install an FFmpeg Windows build and make sure `ffmpeg.exe` is available on `PATH`. The app also checks the standard WinGet package location. Restart the terminal after changing PATH.
