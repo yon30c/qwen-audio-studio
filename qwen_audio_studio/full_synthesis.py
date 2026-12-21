@@ -65,7 +65,7 @@ class FullSynthesisWorker(QThread):
 
             self.output_dir.mkdir(parents=True, exist_ok=True)
             timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-            safe_name = re.sub(r"[^\\w.-]+", "_", self.profile.get("name", "voz_clonada")).strip("._") or "voz_clonada"
+            safe_name = re.sub(r"[^\w.-]+", "_", self.profile.get("name", "voz_clonada")).strip("._") or "voz_clonada"
             destination = self.output_dir / f"sintesis-completa-{safe_name}-{timestamp}.wav"
             temporary = destination.with_suffix(".wav.part")
             temporary.write_bytes(audio)
