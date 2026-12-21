@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
     QFormLayout,
     QFrame,
     QGroupBox,
+    QGridLayout,
     QHBoxLayout,
     QInputDialog,
     QLabel,
@@ -660,9 +661,15 @@ class MainWindow(QMainWindow):
 
         header = QFrame()
         header.setObjectName("appHeader")
-        title_row = QHBoxLayout(header)
-        title_row.setContentsMargins(13, 7, 13, 7)
-        title_row.setSpacing(10)
+        header_layout = QGridLayout(header)
+        header_layout.setContentsMargins(13, 7, 13, 7)
+        header_layout.setHorizontalSpacing(10)
+        header_layout.setColumnStretch(0, 1)
+        header_layout.setColumnStretch(1, 1)
+        header_layout.setColumnStretch(2, 1)
+
+        nav_box = QHBoxLayout()
+        nav_box.setSpacing(6)
         nav_buttons = []
         for index, label in enumerate(("Síntesis", "Audio", "Ajustes")):
             button = QPushButton(label)
@@ -670,34 +677,37 @@ class MainWindow(QMainWindow):
             button.setCheckable(True)
             button.setChecked(index == 0)
             button.clicked.connect(lambda checked=False, tab_index=index: self.tabs.setCurrentIndex(tab_index))
-            title_row.addWidget(button)
+            nav_box.addWidget(button)
             nav_buttons.append(button)
-        title_row.addSpacing(12)
+        nav_box.addStretch(1)
         self.tabs.currentChanged.connect(
             lambda index: [button.setChecked(i == index) for i, button in enumerate(nav_buttons)]
         )
-        brand_mark = QLabel("QA")
-        brand_mark.setObjectName("brandMark")
-        brand_mark.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        brand_mark.setFixedSize(34, 34)
-        title_row.addWidget(brand_mark)
+        header_layout.addLayout(nav_box, 0, 0, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+
         title_box = QVBoxLayout()
         title_box.setSpacing(1)
+        title_box.setAlignment(Qt.AlignmentFlag.AlignCenter)
         title = QLabel("Qwen Audio Studio")
         title.setObjectName("headerTitle")
+        title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         subtitle = QLabel("Prepara el capítulo y genera su narración")
         subtitle.setObjectName("headerSubtitle")
+        subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter)
         title_box.addWidget(title)
         title_box.addWidget(subtitle)
-        title_row.addLayout(title_box)
-        title_row.addStretch(1)
+        header_layout.addLayout(title_box, 0, 1, Qt.AlignmentFlag.AlignCenter)
+
+        actions_box = QHBoxLayout()
+        actions_box.setSpacing(10)
         self.full_synthesis_button = QPushButton("Síntesis completa")
         self.full_synthesis_button.setToolTip("Sintetizar un texto completo en una sola solicitud con una voz clonada.")
         self.full_synthesis_button.clicked.connect(self.open_full_synthesis)
-        title_row.addWidget(self.full_synthesis_button)
+        actions_box.addWidget(self.full_synthesis_button)
         self.connection_badge = QLabel("Servidor · comprobando")
         self.connection_badge.setObjectName("connectionBadge")
-        title_row.addWidget(self.connection_badge)
+        actions_box.addWidget(self.connection_badge)
+        header_layout.addLayout(actions_box, 0, 2, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         outer.insertWidget(0, header)
 
         project_card = QGroupBox("Proyecto")
