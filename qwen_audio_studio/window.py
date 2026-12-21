@@ -521,7 +521,7 @@ class MainWindow(QMainWindow):
                 font-size: 9pt;
             }
             QLabel { background: transparent; }
-            QLabel#title { font-size: 19pt; font-weight: 750; color: #142d3b; }
+            QLabel#title { font-size: 18pt; font-weight: 750; color: #142d3b; }
             QLabel#subtitle, QLabel#muted { color: #71828d; }
             QLabel#connectionBadge {
                 background: #244b55; color: #eaf5f4;
@@ -539,7 +539,7 @@ class MainWindow(QMainWindow):
                 font-size: 10pt; font-weight: 800;
             }
             QLabel#headerTitle {
-                background: transparent; color: #ffffff; font-size: 16pt; font-weight: 750;
+                background: transparent; color: #ffffff; font-size: 15pt; font-weight: 750;
             }
             QLabel#headerSubtitle { background: transparent; color: #c2d7dc; font-size: 8pt; }
             QGroupBox {
@@ -551,7 +551,7 @@ class MainWindow(QMainWindow):
             QTabWidget::pane { border: 0; background: transparent; top: 2px; }
             QTabBar::tab {
                 background: #e9eff2; color: #607581; border: 1px solid transparent;
-                border-radius: 8px; padding: 9px 16px; margin: 2px 5px 6px 0;
+                border-radius: 8px; padding: 8px 15px; margin: 2px 5px 5px 0;
                 min-width: 76px; font-weight: 600;
             }
             QTabBar::tab:hover { background: #e0eaed; color: #294b58; }
@@ -575,7 +575,7 @@ class MainWindow(QMainWindow):
             QComboBox::drop-down { border: 0; width: 24px; }
             QPushButton {
                 background: #ffffff; color: #36505d; border: 1px solid #d8e2e7;
-                border-radius: 8px; padding: 8px 13px; min-height: 18px; font-weight: 650;
+                border-radius: 8px; padding: 8px 14px; min-height: 20px; font-weight: 650;
             }
             QPushButton:hover { background: #f1f7f7; border-color: #b9d0d2; color: #1d5960; }
             QPushButton:pressed { background: #e6f0ef; }
@@ -624,8 +624,8 @@ class MainWindow(QMainWindow):
         central = QWidget()
         self.setCentralWidget(central)
         outer = QVBoxLayout(central)
-        outer.setContentsMargins(12, 8, 12, 6)
-        outer.setSpacing(3)
+        outer.setContentsMargins(14, 9, 14, 7)
+        outer.setSpacing(5)
         self.tabs = QTabWidget()
         outer.addWidget(self.tabs, 1)
 
@@ -637,18 +637,18 @@ class MainWindow(QMainWindow):
         main_scroll.setFrameShape(QFrame.Shape.NoFrame)
         main_content = QWidget()
         root = QVBoxLayout(main_content)
-        root.setContentsMargins(5, 5, 5, 5)
-        root.setSpacing(7)
+        root.setContentsMargins(4, 5, 4, 5)
+        root.setSpacing(9)
 
         header = QFrame()
         header.setObjectName("appHeader")
         title_row = QHBoxLayout(header)
-        title_row.setContentsMargins(13, 9, 13, 9)
+        title_row.setContentsMargins(13, 7, 13, 7)
         title_row.setSpacing(10)
         brand_mark = QLabel("QA")
         brand_mark.setObjectName("brandMark")
         brand_mark.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        brand_mark.setFixedSize(36, 36)
+        brand_mark.setFixedSize(34, 34)
         title_row.addWidget(brand_mark)
         title_box = QVBoxLayout()
         title_box.setSpacing(1)
@@ -671,8 +671,8 @@ class MainWindow(QMainWindow):
 
         project_card = QGroupBox("Proyecto")
         project_layout = QVBoxLayout(project_card)
-        project_layout.setContentsMargins(10, 12, 10, 9)
-        project_layout.setSpacing(6)
+        project_layout.setContentsMargins(12, 13, 12, 10)
+        project_layout.setSpacing(8)
         project_row = QHBoxLayout()
         self.work_edit = QLineEdit()
         self.work_edit.setPlaceholderText("Obra")
@@ -729,12 +729,12 @@ class MainWindow(QMainWindow):
         self.text_edit = QPlainTextEdit()
         self.text_edit.setPlaceholderText("Escribe o pega aquí el texto que quieres sintetizar…")
         self.text_edit.textChanged.connect(self._on_text_changed)
-        self.text_edit.setMinimumHeight(90)
+        self.text_edit.setMinimumHeight(120)
         text_panel = QFrame()
         text_panel.setObjectName("card")
         text_layout = QVBoxLayout(text_panel)
-        text_layout.setContentsMargins(10, 8, 10, 10)
-        text_layout.setSpacing(6)
+        text_layout.setContentsMargins(12, 10, 12, 12)
+        text_layout.setSpacing(8)
         text_heading = QHBoxLayout()
         text_heading.addWidget(QLabel("Texto del capítulo"))
         text_heading.addStretch(1)
@@ -752,7 +752,7 @@ class MainWindow(QMainWindow):
         text_heading.addWidget(self.text_count)
         text_layout.addLayout(text_heading)
         text_layout.addWidget(self.text_edit, 1)
-        root.addWidget(text_panel, 3)
+        root.addWidget(text_panel, 4)
 
         segment_card = QFrame()
         segment_card.setObjectName("card")
@@ -810,7 +810,7 @@ class MainWindow(QMainWindow):
 
         generation_group = QGroupBox("Generación")
         generation_layout = QVBoxLayout(generation_group)
-        generation_layout.setContentsMargins(12, 10, 12, 9)
+        generation_layout.setContentsMargins(14, 10, 14, 10)
         generation_layout.setSpacing(6)
         generation_row = QHBoxLayout()
         self.generate_button = QPushButton("Generar narración")
