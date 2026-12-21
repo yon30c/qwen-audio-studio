@@ -654,6 +654,9 @@ class MainWindow(QMainWindow):
         project_column = QVBoxLayout()
         project_column.setContentsMargins(0, 0, 0, 0)
         project_column.setSpacing(9)
+        text_column = QVBoxLayout()
+        text_column.setContentsMargins(0, 0, 0, 0)
+        text_column.setSpacing(9)
 
         header = QFrame()
         header.setObjectName("appHeader")
@@ -781,7 +784,7 @@ class MainWindow(QMainWindow):
         text_heading.addWidget(self.text_count)
         text_layout.addLayout(text_heading)
         text_layout.addWidget(self.text_edit, 1)
-        workspace.addWidget(text_panel, 1)
+        text_column.addWidget(text_panel, 1)
 
         segment_card = QFrame()
         segment_card.setObjectName("card")
@@ -838,6 +841,7 @@ class MainWindow(QMainWindow):
         project_column.addWidget(segment_card, 1)
         project_column.setStretch(1, 1)
         workspace.addLayout(project_column, 0)
+        workspace.addLayout(text_column, 1)
         root.addLayout(workspace, 1)
 
         generation_group = QGroupBox("Generación")
@@ -877,10 +881,10 @@ class MainWindow(QMainWindow):
         self.progress_bar.setValue(0)
         self.progress_bar.setTextVisible(False)
         generation_layout.addWidget(self.progress_bar)
+        text_column.addWidget(generation_group, 0)
         main_scroll.setWidget(main_content)
         main_tab_layout.setSpacing(6)
         main_tab_layout.addWidget(main_scroll, 1)
-        main_tab_layout.addWidget(generation_group)
         self.tabs.addTab(main_tab, "Síntesis")
 
         audio_tab = QWidget()
