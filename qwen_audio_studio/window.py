@@ -74,21 +74,6 @@ VOICE_DESIGN_PRESETS = {
     },
 }
 
-ACCENT_TESTS = {
-    "seseo": (
-        "Seseo y sonidos de ce, ci, z",
-        "Cecilia cruzó la ciudad al atardecer. En la plaza, el cine anunciaba una historia sencilla sobre ciencia, paciencia y decisiones. ¿Será cierto?",
-    ),
-    "intonation": (
-        "Pausas y entonación",
-        "¿Sabes qué ocurrió al final? La respuesta fue sorprendente: nadie se rindió. Primero respiraron, luego escucharon y, juntos, encontraron una solución.",
-    ),
-    "vibrants": (
-        "Ritmo y sonidos de erre",
-        "El perro de Ramón corre alrededor del río mientras Laura prepara tres relatos breves. Cada palabra debe escucharse clara, natural y sin prisa.",
-    ),
-}
-
 
 class ProfileDialog(QDialog):
     def __init__(self, name: str = "", description: str = "", parent=None):
@@ -755,17 +740,6 @@ class MainWindow(QMainWindow):
         output_row.addWidget(self.output_dir_button)
         project_layout.addLayout(output_row)
 
-        profile_row = QHBoxLayout()
-        profile_row.addWidget(QLabel("Voz"))
-        self.profile_combo = QComboBox()
-        self.profile_combo.setMinimumWidth(0)
-        self.profile_combo.currentIndexChanged.connect(self._on_profile_changed)
-        self.profile_combo.currentIndexChanged.connect(self._mark_dirty)
-        profile_row.addWidget(self.profile_combo, 1)
-        self.voice_mode_label = QLabel("VoiceDesign")
-        self.voice_mode_label.setObjectName("muted")
-        profile_row.addWidget(self.voice_mode_label)
-        project_layout.addLayout(profile_row)
         project_column.addWidget(project_card, 0)
 
         self.text_edit = QPlainTextEdit()
@@ -780,15 +754,15 @@ class MainWindow(QMainWindow):
         text_heading = QHBoxLayout()
         text_heading.addWidget(QLabel("Texto del capítulo"))
         text_heading.addStretch(1)
-        self.accent_test_combo = QComboBox()
-        self.accent_test_combo.setMinimumWidth(0)
-        for key, (label, _) in ACCENT_TESTS.items():
-            self.accent_test_combo.addItem(label, key)
-        self.accent_test_button = QPushButton("Cargar texto de prueba")
-        self.accent_test_button.setToolTip("Inserta un texto breve para comparar seseo, entonación o dicción.")
-        self.accent_test_button.clicked.connect(self._insert_accent_test_text)
-        text_heading.addWidget(self.accent_test_combo)
-        text_heading.addWidget(self.accent_test_button)
+        text_heading.addWidget(QLabel("Voz"))
+        self.profile_combo = QComboBox()
+        self.profile_combo.setMinimumWidth(0)
+        self.profile_combo.currentIndexChanged.connect(self._on_profile_changed)
+        self.profile_combo.currentIndexChanged.connect(self._mark_dirty)
+        text_heading.addWidget(self.profile_combo, 1)
+        self.voice_mode_label = QLabel("VoiceDesign")
+        self.voice_mode_label.setObjectName("muted")
+        text_heading.addWidget(self.voice_mode_label)
         self.text_count = QLabel("0 caracteres · 0 palabras")
         self.text_count.setObjectName("muted")
         text_heading.addWidget(self.text_count)
@@ -1287,24 +1261,6 @@ class MainWindow(QMainWindow):
         if not self.work_edit.text().strip():
             self.work_edit.setText(Path(path).stem)
         self.statusBar().showMessage(f"Texto importado desde {Path(path).name}", 5000)
-
-    def _insert_accent_test_text(self):
-        key = self.accent_test_combo.currentData()
-        label, sample = ACCENT_TESTS[key]
-        if self.text_edit.toPlainText().strip():
-            answer = QMessageBox.question(
-                self,
-                "Reemplazar el texto actual",
-                "¿Quieres reemplazar el texto del capítulo por esta prueba de acento?",
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                QMessageBox.StandardButton.No,
-            )
-            if answer != QMessageBox.StandardButton.Yes:
-                return
-        self.text_edit.setPlainText(sample)
-        if not self.work_edit.text().strip():
-            self.work_edit.setText("Prueba de VoiceDesign")
-        self.chapter_edit.setText(f"Prueba de acento · {label}")
 
     def _current_editor_values(self):
         work = self.work_edit.text().strip()
