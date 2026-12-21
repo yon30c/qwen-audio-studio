@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
     QFormLayout,
     QFrame,
     QGroupBox,
+    QGridLayout,
     QHBoxLayout,
     QInputDialog,
     QLabel,
@@ -44,6 +45,7 @@ from qwen_audio_studio.api_client import ApiError, QwenApiClient, ServerAddress
 from qwen_audio_studio.audio import export_mp3, join_wav_files, normalize_reference_audio
 from qwen_audio_studio.document_import import extract_document_text
 from qwen_audio_studio.generation import ConnectionCheck, GenerationWorker
+from qwen_audio_studio.full_synthesis import FullSynthesisDialog
 from qwen_audio_studio.segment_worker import SegmentWorker
 from qwen_audio_studio.storage import DEFAULT_AUDIO_OUTPUT, DEFAULT_ROOT, ProjectStore, profile_snapshot, utc_now
 from qwen_audio_studio.transcription import TranscriptionWorker
@@ -70,21 +72,6 @@ VOICE_DESIGN_PRESETS = {
         "en": "A deep, magnetic native Latin American Spanish male voice in his late 40s with a neutral accent and rich baritone resonance. Deliberate, measured pacing that gives weight to key phrases, serious and captivating tone suitable for historical and dramatic audiobooks.",
         "es": "Voz masculina profunda y magnética de español latinoamericano neutro, cerca de los 50 años, timbre barítono con gran resonancia. Ritmo pausado y deliberado que da peso a cada frase, tono serio y cautivador para historia y narrativa dramática.",
     },
-}
-
-ACCENT_TESTS = {
-    "seseo": (
-        "Seseo y sonidos de ce, ci, z",
-        "Cecilia cruzó la ciudad al atardecer. En la plaza, el cine anunciaba una historia sencilla sobre ciencia, paciencia y decisiones. ¿Será cierto?",
-    ),
-    "intonation": (
-        "Pausas y entonación",
-        "¿Sabes qué ocurrió al final? La respuesta fue sorprendente: nadie se rindió. Primero respiraron, luego escucharon y, juntos, encontraron una solución.",
-    ),
-    "vibrants": (
-        "Ritmo y sonidos de erre",
-        "El perro de Ramón corre alrededor del río mientras Laura prepara tres relatos breves. Cada palabra debe escucharse clara, natural y sin prisa.",
-    ),
 }
 
 
@@ -200,7 +187,7 @@ class VoiceCloneProfileDialog(QDialog):
         self.preview_button.clicked.connect(self._toggle_preview)
         self.record_status = QLabel("Puedes elegir un archivo o grabar una muestra con el micrófono.")
         self.record_status.setWordWrap(True)
-        self.record_status.setStyleSheet("color:#687984")
+        self.record_status.setStyleSheet("color:#91a1b2")
 
         audio_row = QHBoxLayout()
         audio_row.addWidget(self.audio_path_edit, 1)
@@ -513,58 +500,136 @@ class MainWindow(QMainWindow):
     def _build_ui(self):
         self.setStyleSheet(
             """
-            QMainWindow, QWidget { background: #f3f6f8; color: #23313d; font-family: "Segoe UI"; font-size: 9pt; }
-            QLabel { background: transparent; }
-            QLabel#title { font-size: 18pt; font-weight: 700; color: #152b3a; }
-            QLabel#subtitle, QLabel#muted { color: #687985; }
-            QLabel#connectionBadge { background: #284856; color: #e7f1f2; border: 1px solid #3e5d68; border-radius: 10px; padding: 5px 9px; font-size: 8pt; }
-            QFrame#card, QGroupBox { background: #ffffff; border: 1px solid #e0e7eb; border-radius: 9px; }
-            QFrame#appHeader { background: #173747; border: 0; border-radius: 10px; }
-            QLabel#brandMark { background: #236f70; color: #ffffff; border-radius: 8px; font-size: 10pt; font-weight: 800; }
-            QLabel#headerTitle { background: transparent; color: #ffffff; font-size: 16pt; font-weight: 700; }
-            QLabel#headerSubtitle { background: transparent; color: #c1d1d7; font-size: 8pt; }
-            QGroupBox { margin-top: 10px; padding: 12px 10px 8px 10px; font-weight: 650; }
-            QGroupBox::title { subcontrol-origin: margin; left: 11px; padding: 0 5px; color: #3f5664; }
-            QTabWidget::pane { border: 0; background: transparent; }
-            QTabBar::tab { background: #e9eef1; color: #60717d; border: 1px solid transparent; border-radius: 7px; padding: 7px 13px; margin: 2px 4px 4px 0; }
-            QTabBar::tab:hover { background: #e1e9ed; }
-            QTabBar::tab:selected { background: #e0f2ef; color: #0e746d; border-color: #c4e5df; font-weight: 700; }
-            QLineEdit, QPlainTextEdit, QComboBox, QSpinBox, QTableWidget {
-                background: #ffffff; border: 1px solid #d3dde3; border-radius: 6px; padding: 5px 8px;
-                selection-background-color: #b8e4df; selection-color: #163b3c;
+            QMainWindow, QWidget {
+                background: #171d25;
+                color: #dce5ee;
+                font-family: "Segoe UI";
+                font-size: 9pt;
             }
-            QLineEdit:focus, QPlainTextEdit:focus, QComboBox:focus, QSpinBox:focus { border: 1px solid #59aaa1; }
-            QPlainTextEdit { padding: 8px; }
-            QPlainTextEdit#segmentPreview { background: #f8fafb; border-color: #e6ecef; }
-            QPushButton { background: #ffffff; color: #344955; border: 1px solid #d8e1e6; border-radius: 6px; padding: 6px 11px; font-weight: 600; }
-            QPushButton:hover { background: #f1f6f7; border-color: #bdcdd4; }
-            QPushButton:pressed { background: #e7eef1; }
-            QPushButton:disabled { color: #9aa7ae; background: #f1f3f4; border-color: #e5e9eb; }
-            QPushButton#primary { background: #117c74; color: #ffffff; border-color: #117c74; }
-            QPushButton#primary:hover { background: #0c6c65; border-color: #0c6c65; }
-            QPushButton#secondary { background: #eff7f6; color: #176e68; border-color: #cfe6e2; }
-            QPushButton#secondary:hover { background: #e4f2ef; }
-            QHeaderView::section { background: #f0f4f6; color: #536873; padding: 6px; border: 0; font-weight: 650; }
-            QTableWidget { alternate-background-color: #f9fbfc; gridline-color: transparent; border-color: #e0e7eb; }
-            QTableWidget::item { padding: 3px; }
-            QTableWidget::item:selected { background: #dff1ee; color: #163a40; }
-            QSplitter::handle { background: #e7edf0; }
-            QSplitter::handle:horizontal { width: 3px; }
-            QScrollBar:vertical { background: transparent; width: 10px; margin: 2px; }
-            QScrollBar::handle:vertical { background: #cbd6dc; border-radius: 4px; min-height: 26px; }
-            QScrollBar::handle:vertical:hover { background: #aebec7; }
+            QLabel { background: transparent; color: #dce5ee; }
+            QLabel#title { font-size: 18pt; font-weight: 750; color: #edf4fa; }
+            QLabel#subtitle, QLabel#muted { color: #91a1b2; }
+            QLabel#connectionBadge {
+                background: #263d46; color: #c8e8e2;
+                border: 1px solid #365b62; border-radius: 12px;
+                padding: 6px 11px; font-size: 8pt; font-weight: 650;
+            }
+            QFrame#card, QGroupBox {
+                background: #202a35; border: 1px solid #344251; border-radius: 12px;
+            }
+            QFrame#appHeader {
+                background: #101c27; border: 1px solid #263b49; border-radius: 13px;
+            }
+            QLabel#brandMark {
+                background: #25a092; color: #ffffff; border-radius: 10px;
+                font-size: 10pt; font-weight: 800;
+            }
+            QLabel#headerTitle {
+                background: transparent; color: #f4f8fb; font-size: 15pt; font-weight: 750;
+            }
+            QLabel#headerSubtitle { background: transparent; color: #a9bdc9; font-size: 8pt; }
+            QGroupBox {
+                margin-top: 12px; padding: 15px 12px 10px 12px; font-weight: 700;
+            }
+            QGroupBox::title {
+                subcontrol-origin: margin; left: 13px; padding: 0 6px; color: #b8c8d5;
+            }
+            QTabWidget::pane { border: 0; background: transparent; top: 2px; }
+            QTabBar::tab {
+                background: #273440; color: #aab9c6; border: 1px solid transparent;
+                border-radius: 8px; padding: 8px 15px; margin: 2px 5px 5px 0;
+                min-width: 76px; font-weight: 600;
+            }
+            QTabBar::tab:hover { background: #334452; color: #e0ebf2; }
+            QTabBar::tab:selected {
+                background: #214b49; color: #83d8c9; border-color: #34776d; font-weight: 750;
+            }
+            QLineEdit, QPlainTextEdit, QComboBox, QSpinBox, QTableWidget,
+            QTableView, QAbstractItemView {
+                background: #151e28; color: #e0e8f0;
+                border: 1px solid #3a4a59; border-radius: 8px;
+                padding: 7px 10px;
+                selection-background-color: #28665f; selection-color: #ffffff;
+            }
+            QLineEdit:hover, QPlainTextEdit:hover, QComboBox:hover, QSpinBox:hover {
+                border-color: #58717f;
+            }
+            QLineEdit:focus, QPlainTextEdit:focus, QComboBox:focus, QSpinBox:focus {
+                border: 1px solid #39a99a;
+            }
+            QPlainTextEdit { padding: 10px; }
+            QPlainTextEdit#segmentPreview { background: #1a2530; border-color: #344251; }
+            QComboBox::drop-down { border: 0; width: 24px; }
+            QComboBox QAbstractItemView {
+                background: #202a35; color: #e0e8f0; selection-background-color: #28665f;
+                border: 1px solid #3a4a59;
+            }
+            QPushButton {
+                background: #293642; color: #d7e2eb; border: 1px solid #40515f;
+                border-radius: 8px; padding: 8px 14px; min-height: 20px; font-weight: 650;
+            }
+            QPushButton:hover { background: #354653; border-color: #58717f; color: #ffffff; }
+            QPushButton:pressed { background: #1d4e4a; }
+            QPushButton:disabled {
+                color: #71808c; background: #222c36; border-color: #303d49;
+            }
+            QPushButton#primary {
+                background: #11877b; color: #ffffff; border-color: #11877b;
+                padding: 9px 16px; font-weight: 750;
+            }
+            QPushButton#primary:hover { background: #159b8d; border-color: #159b8d; }
+            QPushButton#primary:pressed { background: #0a625a; }
+            QPushButton#secondary {
+                background: #203f40; color: #8bd5c8; border-color: #35645e;
+            }
+            QPushButton#secondary:hover { background: #28514e; }
+            QHeaderView::section {
+                background: #273440; color: #b9c8d4; padding: 9px 8px;
+                border: 0; border-bottom: 1px solid #3a4a59; font-weight: 700;
+            }
+            QPushButton#navButton {
+                background: transparent; color: #c0d0d9; border: 0;
+                border-radius: 7px; padding: 8px 12px; font-weight: 700;
+            }
+            QPushButton#navButton:hover { background: rgba(255,255,255,0.10); }
+            QPushButton#navButton:checked {
+                background: #263f45; color: #83d8c9;
+            }
+            QTableWidget {
+                alternate-background-color: #1b2631; gridline-color: transparent;
+                border-color: #344251; padding: 3px;
+            }
+            QTableWidget::item { padding: 5px; background: transparent; color: #e0e8f0; }
+            QTableWidget::item:selected { background: #28544f; color: #e7f8f4; }
+            QAbstractItemView::item { background: transparent; color: #e0e8f0; }
+            QAbstractItemView::item:selected { background: #28544f; color: #e7f8f4; }
+            QTableCornerButton::section { background: #273440; border: 0; }
+            QSplitter::handle { background: #344251; }
+            QScrollBar:vertical { background: transparent; width: 10px; margin: 3px; }
+            QScrollBar::handle:vertical {
+                background: #526574; border-radius: 5px; min-height: 28px;
+            }
+            QScrollBar::handle:vertical:hover { background: #6b8190; }
             QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
-            QProgressBar { background: #e7edef; border: 0; border-radius: 4px; height: 7px; text-align: center; }
-            QProgressBar::chunk { background: #1b9a8f; border-radius: 4px; }
-            QStatusBar { background: #f3f6f8; color: #687985; border-top: 1px solid #e0e7eb; }
+            QProgressBar {
+                background: #2a3743; border: 0; border-radius: 5px;
+                height: 9px; text-align: center; color: #dce5ee;
+            }
+            QProgressBar::chunk { background: #20a092; border-radius: 5px; }
+            QStatusBar {
+                background: #171d25; color: #91a1b2;
+                border-top: 1px solid #303d49; padding: 3px 6px;
+            }
+            QToolTip { background: #263440; color: #edf4fa; border: 1px solid #526574; }
             """
         )
         central = QWidget()
         self.setCentralWidget(central)
         outer = QVBoxLayout(central)
-        outer.setContentsMargins(12, 8, 12, 6)
-        outer.setSpacing(3)
+        outer.setContentsMargins(14, 9, 14, 7)
+        outer.setSpacing(5)
         self.tabs = QTabWidget()
+        self.tabs.tabBar().hide()
         outer.addWidget(self.tabs, 1)
 
         main_tab = QWidget()
@@ -575,47 +640,88 @@ class MainWindow(QMainWindow):
         main_scroll.setFrameShape(QFrame.Shape.NoFrame)
         main_content = QWidget()
         root = QVBoxLayout(main_content)
-        root.setContentsMargins(5, 5, 5, 5)
-        root.setSpacing(7)
+        root.setContentsMargins(4, 5, 4, 5)
+        root.setSpacing(9)
+        workspace = QHBoxLayout()
+        workspace.setContentsMargins(0, 0, 0, 0)
+        workspace.setSpacing(10)
+        project_column = QVBoxLayout()
+        project_column.setContentsMargins(0, 0, 0, 0)
+        project_column.setSpacing(9)
+        text_column = QVBoxLayout()
+        text_column.setContentsMargins(0, 0, 0, 0)
+        text_column.setSpacing(9)
 
         header = QFrame()
         header.setObjectName("appHeader")
-        title_row = QHBoxLayout(header)
-        title_row.setContentsMargins(13, 9, 13, 9)
-        title_row.setSpacing(10)
-        brand_mark = QLabel("QA")
-        brand_mark.setObjectName("brandMark")
-        brand_mark.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        brand_mark.setFixedSize(36, 36)
-        title_row.addWidget(brand_mark)
+        header_layout = QGridLayout(header)
+        header_layout.setContentsMargins(13, 7, 13, 7)
+        header_layout.setHorizontalSpacing(10)
+        header_layout.setColumnStretch(0, 1)
+        header_layout.setColumnStretch(1, 1)
+        header_layout.setColumnStretch(2, 1)
+
+        nav_box = QHBoxLayout()
+        nav_box.setSpacing(6)
+        nav_buttons = []
+        for index, label in enumerate(("Síntesis", "Audio", "Ajustes")):
+            button = QPushButton(label)
+            button.setObjectName("navButton")
+            button.setCheckable(True)
+            button.setChecked(index == 0)
+            button.clicked.connect(lambda checked=False, tab_index=index: self.tabs.setCurrentIndex(tab_index))
+            nav_box.addWidget(button)
+            nav_buttons.append(button)
+        nav_box.addStretch(1)
+        self.tabs.currentChanged.connect(
+            lambda index: [button.setChecked(i == index) for i, button in enumerate(nav_buttons)]
+        )
+        header_layout.addLayout(nav_box, 0, 0, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+
         title_box = QVBoxLayout()
         title_box.setSpacing(1)
+        title_box.setAlignment(Qt.AlignmentFlag.AlignCenter)
         title = QLabel("Qwen Audio Studio")
         title.setObjectName("headerTitle")
+        title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         subtitle = QLabel("Prepara el capítulo y genera su narración")
         subtitle.setObjectName("headerSubtitle")
+        subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter)
         title_box.addWidget(title)
         title_box.addWidget(subtitle)
-        title_row.addLayout(title_box)
-        title_row.addStretch(1)
+        header_layout.addLayout(title_box, 0, 1, Qt.AlignmentFlag.AlignCenter)
+
+        actions_box = QHBoxLayout()
+        actions_box.setSpacing(10)
+        self.full_synthesis_button = QPushButton("Síntesis completa")
+        self.full_synthesis_button.setToolTip("Sintetizar un texto completo en una sola solicitud con una voz clonada.")
+        self.full_synthesis_button.clicked.connect(self.open_full_synthesis)
+        actions_box.addWidget(self.full_synthesis_button)
         self.connection_badge = QLabel("Servidor · comprobando")
         self.connection_badge.setObjectName("connectionBadge")
-        title_row.addWidget(self.connection_badge)
-        root.addWidget(header)
+        actions_box.addWidget(self.connection_badge)
+        header_layout.addLayout(actions_box, 0, 2, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        outer.insertWidget(0, header)
 
         project_card = QGroupBox("Proyecto")
+        project_card.setMaximumWidth(820)
         project_layout = QVBoxLayout(project_card)
-        project_layout.setContentsMargins(10, 12, 10, 9)
-        project_layout.setSpacing(6)
-        project_row = QHBoxLayout()
+        project_layout.setContentsMargins(12, 13, 12, 10)
+        project_layout.setSpacing(8)
+        project_fields = QVBoxLayout()
+        project_fields.setContentsMargins(0, 0, 0, 0)
+        project_fields.setSpacing(4)
+        work_label = QLabel("Título del proyecto")
         self.work_edit = QLineEdit()
-        self.work_edit.setPlaceholderText("Obra")
-        self.work_edit.setMaximumWidth(340)
+        self.work_edit.setPlaceholderText("Escribe el título del proyecto")
+        self.work_edit.setMaximumWidth(250)
+        chapter_label = QLabel("Nombre del capítulo")
         self.chapter_edit = QLineEdit()
-        self.chapter_edit.setPlaceholderText("Capítulo")
-        self.chapter_edit.setMaximumWidth(340)
+        self.chapter_edit.setPlaceholderText("Escribe el nombre del capítulo")
+        self.chapter_edit.setMaximumWidth(250)
         self.work_edit.textChanged.connect(self._mark_dirty)
         self.chapter_edit.textChanged.connect(self._mark_dirty)
+
         self.open_txt_button = QPushButton("Cargar archivo…")
         self.open_txt_button.setToolTip("Importar texto desde TXT, PDF, DOCX, EPUB, ODT, HTML, RTF y más")
         self.open_txt_button.clicked.connect(self.open_txt)
@@ -624,12 +730,25 @@ class MainWindow(QMainWindow):
         self.open_project_button.clicked.connect(self.open_project)
         self.save_project_button = QPushButton("Guardar")
         self.save_project_button.clicked.connect(self.save_project)
-        project_row.addWidget(self.work_edit, 2)
-        project_row.addWidget(self.chapter_edit, 2)
-        project_row.addWidget(self.open_txt_button)
-        project_row.addWidget(self.open_project_button)
-        project_row.addWidget(self.save_project_button)
-        project_layout.addLayout(project_row)
+
+        work_row = QHBoxLayout()
+        work_row.setContentsMargins(0, 0, 0, 0)
+        work_row.setSpacing(6)
+        work_row.addWidget(self.work_edit, 1)
+        work_row.addWidget(self.open_txt_button)
+
+        chapter_row = QHBoxLayout()
+        chapter_row.setContentsMargins(0, 0, 0, 0)
+        chapter_row.setSpacing(6)
+        chapter_row.addWidget(self.chapter_edit, 1)
+        chapter_row.addWidget(self.open_project_button)
+        chapter_row.addWidget(self.save_project_button)
+
+        project_fields.addWidget(work_label)
+        project_fields.addLayout(work_row)
+        project_fields.addWidget(chapter_label)
+        project_fields.addLayout(chapter_row)
+        project_layout.addLayout(project_fields)
 
         output_row = QHBoxLayout()
         output_label = QLabel("Guardar WAV y MP3 en")
@@ -647,46 +766,35 @@ class MainWindow(QMainWindow):
         output_row.addWidget(self.output_dir_button)
         project_layout.addLayout(output_row)
 
-        profile_row = QHBoxLayout()
-        profile_row.addWidget(QLabel("Voz"))
-        self.profile_combo = QComboBox()
-        self.profile_combo.setMinimumWidth(0)
-        self.profile_combo.currentIndexChanged.connect(self._on_profile_changed)
-        self.profile_combo.currentIndexChanged.connect(self._mark_dirty)
-        profile_row.addWidget(self.profile_combo, 1)
-        self.voice_mode_label = QLabel("VoiceDesign")
-        self.voice_mode_label.setObjectName("muted")
-        profile_row.addWidget(self.voice_mode_label)
-        project_layout.addLayout(profile_row)
-        root.addWidget(project_card)
+        project_column.addWidget(project_card, 0)
 
         self.text_edit = QPlainTextEdit()
         self.text_edit.setPlaceholderText("Escribe o pega aquí el texto que quieres sintetizar…")
         self.text_edit.textChanged.connect(self._on_text_changed)
-        self.text_edit.setMinimumHeight(90)
+        self.text_edit.setMinimumHeight(0)
         text_panel = QFrame()
         text_panel.setObjectName("card")
         text_layout = QVBoxLayout(text_panel)
-        text_layout.setContentsMargins(10, 8, 10, 10)
-        text_layout.setSpacing(6)
+        text_layout.setContentsMargins(12, 10, 12, 12)
+        text_layout.setSpacing(8)
         text_heading = QHBoxLayout()
         text_heading.addWidget(QLabel("Texto del capítulo"))
         text_heading.addStretch(1)
-        self.accent_test_combo = QComboBox()
-        self.accent_test_combo.setMinimumWidth(0)
-        for key, (label, _) in ACCENT_TESTS.items():
-            self.accent_test_combo.addItem(label, key)
-        self.accent_test_button = QPushButton("Cargar texto de prueba")
-        self.accent_test_button.setToolTip("Inserta un texto breve para comparar seseo, entonación o dicción.")
-        self.accent_test_button.clicked.connect(self._insert_accent_test_text)
-        text_heading.addWidget(self.accent_test_combo)
-        text_heading.addWidget(self.accent_test_button)
+        text_heading.addWidget(QLabel("Voz"))
+        self.profile_combo = QComboBox()
+        self.profile_combo.setMinimumWidth(0)
+        self.profile_combo.currentIndexChanged.connect(self._on_profile_changed)
+        self.profile_combo.currentIndexChanged.connect(self._mark_dirty)
+        text_heading.addWidget(self.profile_combo, 1)
+        self.voice_mode_label = QLabel("VoiceDesign")
+        self.voice_mode_label.setObjectName("muted")
+        text_heading.addWidget(self.voice_mode_label)
         self.text_count = QLabel("0 caracteres · 0 palabras")
         self.text_count.setObjectName("muted")
         text_heading.addWidget(self.text_count)
         text_layout.addLayout(text_heading)
         text_layout.addWidget(self.text_edit, 1)
-        root.addWidget(text_panel, 3)
+        text_column.addWidget(text_panel, 1)
 
         segment_card = QFrame()
         segment_card.setObjectName("card")
@@ -695,7 +803,7 @@ class MainWindow(QMainWindow):
         segment_layout.setSpacing(6)
         segment_heading = QHBoxLayout()
         segment_title = QLabel("Fragmentación")
-        segment_title.setStyleSheet("font-weight:700; font-size:11pt; color:#183747")
+        segment_title.setStyleSheet("font-weight:700; font-size:11pt; color:#dce5ee")
         segment_heading.addWidget(segment_title)
         self.segment_summary = QLabel("Aún no has dividido el texto")
         self.segment_summary.setObjectName("muted")
@@ -740,11 +848,15 @@ class MainWindow(QMainWindow):
         segment_area.addWidget(preview_panel)
         segment_area.setSizes([300, 820])
         segment_layout.addWidget(segment_area, 1)
-        root.addWidget(segment_card, 2)
+        project_column.addWidget(segment_card, 1)
+        project_column.setStretch(1, 1)
+        workspace.addLayout(project_column, 0)
+        workspace.addLayout(text_column, 1)
+        root.addLayout(workspace, 1)
 
         generation_group = QGroupBox("Generación")
         generation_layout = QVBoxLayout(generation_group)
-        generation_layout.setContentsMargins(12, 10, 12, 9)
+        generation_layout.setContentsMargins(14, 10, 14, 10)
         generation_layout.setSpacing(6)
         generation_row = QHBoxLayout()
         self.generate_button = QPushButton("Generar narración")
@@ -779,11 +891,10 @@ class MainWindow(QMainWindow):
         self.progress_bar.setValue(0)
         self.progress_bar.setTextVisible(False)
         generation_layout.addWidget(self.progress_bar)
-        root.addStretch(1)
+        text_column.addWidget(generation_group, 0)
         main_scroll.setWidget(main_content)
         main_tab_layout.setSpacing(6)
         main_tab_layout.addWidget(main_scroll, 1)
-        main_tab_layout.addWidget(generation_group)
         self.tabs.addTab(main_tab, "Síntesis")
 
         audio_tab = QWidget()
@@ -830,7 +941,7 @@ class MainWindow(QMainWindow):
         destination_hint.setObjectName("muted")
         self.audio_output_label = QLabel("")
         self.audio_output_label.setWordWrap(True)
-        self.audio_output_label.setStyleSheet("font-weight:600; color:#243b49")
+        self.audio_output_label.setStyleSheet("font-weight:600; color:#dce5ee")
         self.open_output_button = QPushButton("Abrir carpeta")
         self.open_output_button.clicked.connect(self.open_audio_output_folder)
         destination_layout.addWidget(destination_hint)
@@ -985,9 +1096,9 @@ class MainWindow(QMainWindow):
         if self.connection_worker and self.connection_worker.isRunning():
             return
         self.connection_status.setText("Comprobando…")
-        self.connection_status.setStyleSheet("color:#687984")
+        self.connection_status.setStyleSheet("color:#91a1b2")
         self.connection_badge.setText("Servidor · comprobando…")
-        self.connection_badge.setStyleSheet("color:#687984")
+        self.connection_badge.setStyleSheet("color:#91a1b2")
         self.check_button.setEnabled(False)
         self.connection_worker = ConnectionCheck(self.host_edit.text(), self.port_edit.value())
         self.connection_worker.result.connect(self._connection_result)
@@ -1176,24 +1287,6 @@ class MainWindow(QMainWindow):
         if not self.work_edit.text().strip():
             self.work_edit.setText(Path(path).stem)
         self.statusBar().showMessage(f"Texto importado desde {Path(path).name}", 5000)
-
-    def _insert_accent_test_text(self):
-        key = self.accent_test_combo.currentData()
-        label, sample = ACCENT_TESTS[key]
-        if self.text_edit.toPlainText().strip():
-            answer = QMessageBox.question(
-                self,
-                "Reemplazar el texto actual",
-                "¿Quieres reemplazar el texto del capítulo por esta prueba de acento?",
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                QMessageBox.StandardButton.No,
-            )
-            if answer != QMessageBox.StandardButton.Yes:
-                return
-        self.text_edit.setPlainText(sample)
-        if not self.work_edit.text().strip():
-            self.work_edit.setText("Prueba de VoiceDesign")
-        self.chapter_edit.setText(f"Prueba de acento · {label}")
 
     def _current_editor_values(self):
         work = self.work_edit.text().strip()
@@ -1650,6 +1743,18 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage(f"MP3 exportado · {destination}", 7000)
         except Exception as exc:
             QMessageBox.warning(self, "No se pudo exportar MP3", str(exc))
+
+    def open_full_synthesis(self):
+        profiles = self.store.load_profiles()
+        output_dir = self.settings.get("audio_output_dir", str(DEFAULT_AUDIO_OUTPUT))
+        dialog = FullSynthesisDialog(
+            self.host_edit.text().strip(),
+            self.port_edit.value(),
+            profiles,
+            output_dir,
+            self,
+        )
+        dialog.exec()
 
     def closeEvent(self, event):
         if self.worker and self.worker.isRunning():

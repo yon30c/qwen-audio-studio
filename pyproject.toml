@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qwen-audio-studio"
+version = "0.1.0"
+description = "Windows desktop client for producing audiobooks with a Qwen3-TTS API server."
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+  "PySide6>=6.7,<7",
+]
+
+[project.optional-dependencies]
+documents = ["pypdf>=5"]
+transcription = ["vosk>=0.3.45"]
+build = ["pyinstaller>=6.10"]
+
+[project.scripts]
+qwen-audio-studio = "qwen_audio_studio.app:main"
+
+[tool.setuptools]
+packages = ["qwen_audio_studio"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
