@@ -596,6 +596,14 @@ class MainWindow(QMainWindow):
                 background: #f1f5f7; color: #526b77; padding: 9px 8px;
                 border: 0; border-bottom: 1px solid #e0e8eb; font-weight: 700;
             }
+            QPushButton#navButton {
+                background: transparent; color: #d9e9ec; border: 0;
+                border-radius: 7px; padding: 8px 12px; font-weight: 700;
+            }
+            QPushButton#navButton:hover { background: rgba(255,255,255,0.12); }
+            QPushButton#navButton:checked {
+                background: #ffffff; color: #176e67;
+            }
             QTableWidget {
                 alternate-background-color: #f8fafb; gridline-color: transparent;
                 border-color: #e1e9ed; padding: 3px;
@@ -627,6 +635,7 @@ class MainWindow(QMainWindow):
         outer.setContentsMargins(14, 9, 14, 7)
         outer.setSpacing(5)
         self.tabs = QTabWidget()
+        self.tabs.tabBar().hide()
         outer.addWidget(self.tabs, 1)
 
         main_tab = QWidget()
@@ -643,12 +652,25 @@ class MainWindow(QMainWindow):
         header = QFrame()
         header.setObjectName("appHeader")
         title_row = QHBoxLayout(header)
-        title_row.setContentsMargins(9, 4, 9, 4)
-        title_row.setSpacing(7)
+        title_row.setContentsMargins(13, 7, 13, 7)
+        title_row.setSpacing(10)
+        nav_buttons = []
+        for index, label in enumerate(("Síntesis", "Audio", "Ajustes")):
+            button = QPushButton(label)
+            button.setObjectName("navButton")
+            button.setCheckable(True)
+            button.setChecked(index == 0)
+            button.clicked.connect(lambda checked=False, tab_index=index: self.tabs.setCurrentIndex(tab_index))
+            title_row.addWidget(button)
+            nav_buttons.append(button)
+        title_row.addSpacing(12)
+        self.tabs.currentChanged.connect(
+            lambda index: [button.setChecked(i == index) for i, button in enumerate(nav_buttons)]
+        )
         brand_mark = QLabel("QA")
         brand_mark.setObjectName("brandMark")
         brand_mark.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        brand_mark.setFixedSize(28, 28)
+        brand_mark.setFixedSize(34, 34)
         title_row.addWidget(brand_mark)
         title_box = QVBoxLayout()
         title_box.setSpacing(1)
@@ -667,7 +689,7 @@ class MainWindow(QMainWindow):
         self.connection_badge = QLabel("Servidor · comprobando")
         self.connection_badge.setObjectName("connectionBadge")
         title_row.addWidget(self.connection_badge)
-        self.tabs.setCornerWidget(header, Qt.Corner.TopRightCorner)
+        outer.insertWidget(0, header)
 
         project_card = QGroupBox("Proyecto")
         project_card.setMaximumWidth(820)
