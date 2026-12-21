@@ -178,6 +178,7 @@ class FullSynthesisDialog(QDialog):
 
         self.generate_button.setEnabled(False)
         self.play_button.setEnabled(False)
+        self.close_button.setEnabled(False)
         self.progress.show()
         self.status_label.setText("Preparando la solicitud…")
         self.worker = FullSynthesisWorker(self.host, self.port, text, profile, self.output_dir)
@@ -203,6 +204,7 @@ class FullSynthesisDialog(QDialog):
     def _on_finished(self):
         self.progress.hide()
         self.generate_button.setEnabled(bool(self.profiles))
+        self.close_button.setEnabled(True)
         self.worker = None
 
     def _play_audio(self):
