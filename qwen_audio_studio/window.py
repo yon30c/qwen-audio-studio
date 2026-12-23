@@ -482,6 +482,7 @@ class MainWindow(QMainWindow):
         self.connection_worker: ConnectionCheck | None = None
         self.capabilities: dict = {}
         self._dirty = False
+        self.book_chapters: list[str] = []
         self.setWindowTitle("Qwen Audio Studio")
         self.resize(1220, 840)
         self.setMinimumSize(680, 480)
@@ -711,6 +712,16 @@ class MainWindow(QMainWindow):
         project_fields = QVBoxLayout()
         project_fields.setContentsMargins(0, 0, 0, 0)
         project_fields.setSpacing(4)
+        mode_row = QHBoxLayout()
+        mode_row.addWidget(QLabel("Modo"))
+        self.mode_combo = QComboBox()
+        self.mode_combo.addItem("Normal", "normal")
+        self.mode_combo.addItem("Libro", "book")
+        self.mode_combo.currentIndexChanged.connect(self._on_mode_changed)
+        self.mode_combo.setMaximumWidth(180)
+        mode_row.addWidget(self.mode_combo)
+        mode_row.addStretch(1)
+        project_fields.addLayout(mode_row)
         work_label = QLabel("Título del proyecto")
         self.work_edit = QLineEdit()
         self.work_edit.setPlaceholderText("Escribe el título del proyecto")
@@ -749,6 +760,23 @@ class MainWindow(QMainWindow):
         project_fields.addWidget(chapter_label)
         project_fields.addLayout(chapter_row)
         project_layout.addLayout(project_fields)
+
+        self.book_chapters_panel = QWidget()
+        book_chapters_layout = QVBoxLayout(self.book_chapters_panel)
+        book_chapters_layout.setContentsMargins(0, 2, 0, 2)
+        book_chapters_layout.setSpacing(5)
+        book_chapters_header = QHBoxLayout()
+        book_chapters_header.addWidget(QLabel("Capítulos del libro"))
+        self.add_book_chapters_button = QPushButton("Seleccionar capítulos…")
+        self.add_book_chapters_button.clicked.connect(self.add_book_chapters)
+        book_chapters_header.addWidget(self.add_book_chapters_button)
+        book_chapters_layout.addLayout(book_chapters_header)
+        self.book_chapters_list = QListWidget()
+        self.book_chapters_list.setMaximumHeight(105)
+        self.book_chapters_list.currentItemChanged.connect(self.select_book_chapter)
+        book_chapters_layout.addWidget(self.book_chapters_list)
+        project_layout.addWidget(self.book_chapters_panel)
+        self.book_chapters_panel.hide()
 
         output_row = QHBoxLayout()
         output_label = QLabel("Guardar WAV y MP3 en")
@@ -1268,6 +1296,52 @@ class MainWindow(QMainWindow):
         finally:
             dialog.cleanup_capture()
         self._load_profiles(profile_id)
+
+    def _on_mode_changed(self, *_):
+        book_mode = self.mode_combo.currentData() == "book"
+        self.book_chapters_panel.setVisible(book_mode)
+        self.open_txt_button.setText("Cargar archivo…" if not book_mode else "Cargar capítulo actual…")
+        self.open_txt_button.setToolTip(
+            "Importar un documento al modo normal" if not book_mode
+            else "Cargar un único capítulo en el editor"
+        )
+
+    def add_book_chapters(self):
+        paths, _ = QFileDialog.getOpenFileNames(
+            self,
+            "Seleccionar capítulos del libro",
+            "",
+            "Capítulos de texto (*.txt);;Todos los archivos (*.*)",
+        )
+        if not paths:
+            return
+        known = {str(Path(path).resolve()).casefold() for path in self.book_chapters}
+        for path in paths:
+            normalized = str(Path(path).resolve())
+            if normalized.casefold() in known:
+                continue
+            known.add(normalized.casefold())
+            self.book_chapters.append(normalized)
+            self.book_chapters_list.addItem(Path(normalized).name)
+            self.book_chapters_list.item(self.book_chapters_list.count() - 1).setData(Qt.ItemDataRole.UserRole, normalized)
+        if self.book_chapters_list.currentRow() < 0 and self.book_chapters_list.count():
+            self.book_chapters_list.setCurrentRow(0)
+        self.statusBar().showMessage(f"{self.book_chapters_list.count()} capítulos en el libro", 5000)
+
+    def select_book_chapter(self, item, _previous=None):
+        if item is None:
+            return
+        path = item.data(Qt.ItemDataRole.UserRole)
+        if not path:
+            return
+        try:
+            text = extract_document_text(path)
+        except Exception as exc:
+            QMessageBox.warning(self, "No se pudo cargar el capítulo", f"{Path(path).name}: {exc}")
+            return
+        self.chapter_edit.setText(Path(path).stem)
+        self.text_edit.setPlainText(text)
+        self.statusBar().showMessage(f"Capítulo seleccionado · {Path(path).name}", 5000)
 
     def open_txt(self):
         path, _ = QFileDialog.getOpenFileName(
