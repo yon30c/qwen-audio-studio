@@ -1730,6 +1730,8 @@ class MainWindow(QMainWindow):
             QMessageBox.information(self, "Libro vacío", "Selecciona los archivos TXT que quieres narrar.")
             return
         self._book_queue_paths = list(self.book_chapters)
+        for index, path in enumerate(self._book_queue_paths):
+            self.book_chapters_list.item(index).setText(Path(path).name)
         self._book_queue_index = 0
         self._book_queue_work = work
         self._book_queue_profile = profile_snapshot(profile)
