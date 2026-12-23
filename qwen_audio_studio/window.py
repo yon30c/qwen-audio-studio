@@ -483,6 +483,14 @@ class MainWindow(QMainWindow):
         self.capabilities: dict = {}
         self._dirty = False
         self.book_chapters: list[str] = []
+        self._book_queue_active = False
+        self._book_queue_paths: list[str] = []
+        self._book_queue_index = 0
+        self._book_queue_work = ""
+        self._book_queue_profile: dict | None = None
+        self._book_queue_waiting_for_segment_finish = False
+        self._book_queue_advance_pending = False
+        self._book_queue_stop_requested = False
         self.setWindowTitle("Qwen Audio Studio")
         self.resize(1220, 840)
         self.setMinimumSize(680, 480)
@@ -1469,10 +1477,15 @@ class MainWindow(QMainWindow):
         self.segment_worker.start()
 
     def _segment_thread_finished(self):
-        self.split_button.setEnabled(True)
-        self.text_edit.setEnabled(True)
-        self.target_tokens.setEnabled(True)
-        self.profile_combo.setEnabled(True)
+        if self._book_queue_active and self._book_queue_waiting_for_segment_finish:
+            self._book_queue_waiting_for_segment_finish = False
+            self.start_generation()
+            return
+        if not self._book_queue_active:
+            self.split_button.setEnabled(True)
+            self.text_edit.setEnabled(True)
+            self.target_tokens.setEnabled(True)
+            self.profile_combo.setEnabled(True)
 
     def _segments_ready(self, pieces):
         if not self.project:
@@ -1499,6 +1512,10 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage(f"Texto dividido en {len(pieces)} fragmentos según los tokens reales del modelo.", 7000)
 
     def _segment_failed(self, message: str):
+        if self._book_queue_active:
+            self._mark_book_queue_item("Error")
+            self._book_queue_active = False
+            self._set_generation_controls(False)
         self.statusBar().showMessage("No se pudo dividir el texto", 5000)
         QMessageBox.warning(self, "Error de segmentación", message)
 
@@ -1663,6 +1680,9 @@ class MainWindow(QMainWindow):
         self.recent_projects = self.store.find_projects()
 
     def start_generation(self):
+        if not self._book_queue_active and self.mode_combo.currentData() == "book" and self.book_chapters:
+            self._start_book_queue()
+            return
         if not self.project:
             self.save_project()
         if not self.project:
@@ -1690,12 +1710,81 @@ class MainWindow(QMainWindow):
         for widget in (
             self.generate_button, self.retry_button, self.split_button, self.edit_segment_button,
             self.mode_combo, self.add_book_chapters_button, self.book_chapters_list,
+            self.work_edit, self.chapter_edit, self.text_edit, self.profile_combo,
+            self.target_tokens, self.output_dir_button,
         ):
             widget.setEnabled(not active)
         self.stop_button.setEnabled(active)
 
+    def _start_book_queue(self):
+        if self.worker and self.worker.isRunning():
+            return
+        if self.segment_worker and self.segment_worker.isRunning():
+            return
+        work = self.work_edit.text().strip()
+        profile = self.selected_profile()
+        if not work or not profile:
+            QMessageBox.information(self, "Falta información", "Indica el nombre de la obra y selecciona un perfil de voz antes de iniciar el libro.")
+            return
+        if not self.book_chapters:
+            QMessageBox.information(self, "Libro vacío", "Selecciona los archivos TXT que quieres narrar.")
+            return
+        self._book_queue_paths = list(self.book_chapters)
+        self._book_queue_index = 0
+        self._book_queue_work = work
+        self._book_queue_profile = profile_snapshot(profile)
+        self._book_queue_active = True
+        self._book_queue_advance_pending = False
+        self._book_queue_stop_requested = False
+        self._set_generation_controls(True)
+        self._prepare_book_queue_chapter()
+
+    def _mark_book_queue_item(self, status: str):
+        if 0 <= self._book_queue_index < self.book_chapters_list.count():
+            item = self.book_chapters_list.item(self._book_queue_index)
+            item.setText(f"{status} · {Path(self._book_queue_paths[self._book_queue_index]).name}")
+
+    def _prepare_book_queue_chapter(self):
+        if not self._book_queue_active:
+            return
+        if self._book_queue_index >= len(self._book_queue_paths):
+            self._book_queue_active = False
+            self._set_generation_controls(False)
+            self.generation_status.setText("Libro completado")
+            self.statusBar().showMessage("Todos los capítulos del libro han sido sintetizados.", 10000)
+            return
+        path = self._book_queue_paths[self._book_queue_index]
+        try:
+            text = extract_document_text(path)
+            if not text.strip():
+                raise ValueError("El archivo no contiene texto.")
+            chapter = Path(path).stem
+            self._mark_book_queue_item("En proceso")
+            self.chapter_edit.setText(chapter)
+            self.work_edit.setText(self._book_queue_work)
+            self.text_edit.setPlainText(text)
+            self.project = None
+            self._new_project(self._book_queue_work, chapter, text, self._book_queue_profile)
+            self._book_queue_waiting_for_segment_finish = True
+            self.statusBar().showMessage(f"Preparando capítulo {self._book_queue_index + 1} de {len(self._book_queue_paths)} · {chapter}")
+            self.split_text()
+        except Exception as exc:
+            self._mark_book_queue_item("Error")
+            self._book_queue_active = False
+            self._set_generation_controls(False)
+            QMessageBox.warning(self, "No se pudo preparar el capítulo", f"{Path(path).name}: {exc}")
+
+    def _advance_book_queue(self):
+        if not self._book_queue_active or not self._book_queue_advance_pending:
+            return
+        self._book_queue_advance_pending = False
+        self._book_queue_index += 1
+        self._prepare_book_queue_chapter()
+
     def stop_after_current(self):
         if self.worker and self.worker.isRunning():
+            if self._book_queue_active:
+                self._book_queue_stop_requested = True
             self.worker.request_stop()
             self.stop_button.setText("Esperando al fragmento…")
             self.stop_button.setEnabled(False)
@@ -1714,21 +1803,39 @@ class MainWindow(QMainWindow):
         self._refresh_segments()
         self.generation_status.setText(message)
         self.statusBar().showMessage(message, 7000)
+        if self._book_queue_active:
+            all_done = bool(project.get("segments")) and all(s.get("status") == "completed" for s in project["segments"])
+            if all_done and not self._book_queue_stop_requested:
+                self._mark_book_queue_item("Completado")
+                self._book_queue_advance_pending = True
+            else:
+                self._mark_book_queue_item("Detenido")
+                self._book_queue_active = False
+                self._set_generation_controls(False)
 
     def _generation_failed(self, project, message: str):
         self.project = project
         self._refresh_segments()
+        if self._book_queue_active:
+            self._mark_book_queue_item("Error")
+            self._book_queue_active = False
+            self._book_queue_advance_pending = False
+            self._set_generation_controls(False)
         self.generation_status.setText("La cola se detuvo ante un error")
         self.statusBar().showMessage("La cola se detuvo ante un error.")
         QMessageBox.warning(self, "Generación detenida", message)
 
     def _generation_thread_finished(self):
-        self._set_generation_controls(False)
-        self.stop_button.setText("Detener tras el actual")
-        self.stop_button.setEnabled(False)
         if self.worker:
             self.worker.deleteLater()
             self.worker = None
+        self.stop_button.setText("Detener tras el actual")
+        if self._book_queue_active and self._book_queue_advance_pending:
+            self._advance_book_queue()
+            return
+        if not self._book_queue_active:
+            self._set_generation_controls(False)
+            self.stop_button.setEnabled(False)
 
     def retry_selected(self):
         if not self.project:
