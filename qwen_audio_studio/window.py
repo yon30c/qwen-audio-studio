@@ -738,7 +738,7 @@ class MainWindow(QMainWindow):
         self.work_edit = QLineEdit()
         self.work_edit.setPlaceholderText("Escribe el título del proyecto")
         self.work_edit.setMaximumWidth(250)
-        chapter_label = QLabel("Nombre del capítulo")
+        self.chapter_label = QLabel("Nombre del capítulo")
         self.chapter_edit = QLineEdit()
         self.chapter_edit.setPlaceholderText("Escribe el nombre del capítulo")
         self.chapter_edit.setMaximumWidth(250)
@@ -769,7 +769,7 @@ class MainWindow(QMainWindow):
 
         project_fields.addWidget(work_label)
         project_fields.addLayout(work_row)
-        project_fields.addWidget(chapter_label)
+        project_fields.addWidget(self.chapter_label)
         project_fields.addLayout(chapter_row)
         project_layout.addLayout(project_fields)
 
@@ -1311,6 +1311,8 @@ class MainWindow(QMainWindow):
 
     def _on_mode_changed(self, enabled: bool):
         self.book_chapters_panel.setVisible(enabled)
+        self.chapter_label.setVisible(not enabled)
+        self.chapter_edit.setVisible(not enabled)
 
     def add_book_chapters(self):
         paths, _ = QFileDialog.getOpenFileNames(
