@@ -1298,13 +1298,7 @@ class MainWindow(QMainWindow):
         self._load_profiles(profile_id)
 
     def _on_mode_changed(self, *_):
-        book_mode = self.mode_combo.currentData() == "book"
-        self.book_chapters_panel.setVisible(book_mode)
-        self.open_txt_button.setText("Cargar archivo…" if not book_mode else "Cargar capítulo actual…")
-        self.open_txt_button.setToolTip(
-            "Importar un documento al modo normal" if not book_mode
-            else "Cargar un único capítulo en el editor"
-        )
+        self.book_chapters_panel.setVisible(self.mode_combo.currentData() == "book")
 
     def add_book_chapters(self):
         paths, _ = QFileDialog.getOpenFileNames(
@@ -1693,7 +1687,10 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "No se pudo iniciar la cola", str(exc))
 
     def _set_generation_controls(self, active: bool):
-        for widget in (self.generate_button, self.retry_button, self.split_button, self.edit_segment_button):
+        for widget in (
+            self.generate_button, self.retry_button, self.split_button, self.edit_segment_button,
+            self.mode_combo, self.add_book_chapters_button, self.book_chapters_list,
+        ):
             widget.setEnabled(not active)
         self.stop_button.setEnabled(active)
 
