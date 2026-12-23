@@ -13,6 +13,7 @@ from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QApplication,
+    QCheckBox,
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -45,7 +46,6 @@ from qwen_audio_studio.api_client import ApiError, QwenApiClient, ServerAddress
 from qwen_audio_studio.audio import export_mp3, join_wav_files, normalize_reference_audio
 from qwen_audio_studio.document_import import extract_document_text
 from qwen_audio_studio.generation import ConnectionCheck, GenerationWorker
-from qwen_audio_studio.full_synthesis import FullSynthesisDialog
 from qwen_audio_studio.segment_worker import SegmentWorker
 from qwen_audio_studio.storage import DEFAULT_AUDIO_OUTPUT, DEFAULT_ROOT, ProjectStore, profile_snapshot, utc_now
 from qwen_audio_studio.transcription import TranscriptionWorker
@@ -523,6 +523,17 @@ class MainWindow(QMainWindow):
                 border: 1px solid #365b62; border-radius: 12px;
                 padding: 6px 11px; font-size: 8pt; font-weight: 650;
             }
+            QCheckBox#bookModeSwitch { spacing: 0; }
+            QCheckBox#bookModeSwitch::indicator {
+                width: 38px; height: 20px; border-radius: 10px;
+                background: #465563; border: 1px solid #607282;
+            }
+            QCheckBox#bookModeSwitch::indicator:checked {
+                background: #20a092; border: 1px solid #36b6a6;
+            }
+            QCheckBox#bookModeSwitch::indicator:unchecked:hover {
+                background: #566777;
+            }
             QFrame#card, QGroupBox {
                 background: #202a35; border: 1px solid #344251; border-radius: 12px;
             }
@@ -702,10 +713,13 @@ class MainWindow(QMainWindow):
 
         actions_box = QHBoxLayout()
         actions_box.setSpacing(10)
-        self.full_synthesis_button = QPushButton("Síntesis completa")
-        self.full_synthesis_button.setToolTip("Sintetizar un texto completo en una sola solicitud con una voz clonada.")
-        self.full_synthesis_button.clicked.connect(self.open_full_synthesis)
-        actions_box.addWidget(self.full_synthesis_button)
+        book_mode_label = QLabel("Modo libro")
+        actions_box.addWidget(book_mode_label)
+        self.book_mode_switch = QCheckBox()
+        self.book_mode_switch.setObjectName("bookModeSwitch")
+        self.book_mode_switch.setToolTip("Activa el modo libro para cargar y sintetizar capítulos TXT en secuencia.")
+        self.book_mode_switch.toggled.connect(self._on_mode_changed)
+        actions_box.addWidget(self.book_mode_switch)
         self.connection_badge = QLabel("Servidor · comprobando")
         self.connection_badge.setObjectName("connectionBadge")
         actions_box.addWidget(self.connection_badge)
@@ -720,16 +734,6 @@ class MainWindow(QMainWindow):
         project_fields = QVBoxLayout()
         project_fields.setContentsMargins(0, 0, 0, 0)
         project_fields.setSpacing(4)
-        mode_row = QHBoxLayout()
-        mode_row.addWidget(QLabel("Modo"))
-        self.mode_combo = QComboBox()
-        self.mode_combo.addItem("Normal", "normal")
-        self.mode_combo.addItem("Libro", "book")
-        self.mode_combo.currentIndexChanged.connect(self._on_mode_changed)
-        self.mode_combo.setMaximumWidth(180)
-        mode_row.addWidget(self.mode_combo)
-        mode_row.addStretch(1)
-        project_fields.addLayout(mode_row)
         work_label = QLabel("Título del proyecto")
         self.work_edit = QLineEdit()
         self.work_edit.setPlaceholderText("Escribe el título del proyecto")
@@ -1305,8 +1309,8 @@ class MainWindow(QMainWindow):
             dialog.cleanup_capture()
         self._load_profiles(profile_id)
 
-    def _on_mode_changed(self, *_):
-        self.book_chapters_panel.setVisible(self.mode_combo.currentData() == "book")
+    def _on_mode_changed(self, enabled: bool):
+        self.book_chapters_panel.setVisible(enabled)
 
     def add_book_chapters(self):
         paths, _ = QFileDialog.getOpenFileNames(
@@ -1680,7 +1684,7 @@ class MainWindow(QMainWindow):
         self.recent_projects = self.store.find_projects()
 
     def start_generation(self):
-        if not self._book_queue_active and self.mode_combo.currentData() == "book" and self.book_chapters:
+        if not self._book_queue_active and self.book_mode_switch.isChecked() and self.book_chapters:
             self._start_book_queue()
             return
         if not self.project:
@@ -1709,7 +1713,7 @@ class MainWindow(QMainWindow):
     def _set_generation_controls(self, active: bool):
         for widget in (
             self.generate_button, self.retry_button, self.split_button, self.edit_segment_button,
-            self.mode_combo, self.add_book_chapters_button, self.book_chapters_list,
+            self.book_mode_switch, self.add_book_chapters_button, self.book_chapters_list,
             self.work_edit, self.chapter_edit, self.text_edit, self.profile_combo,
             self.target_tokens, self.output_dir_button,
         ):
@@ -1956,18 +1960,6 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage(f"MP3 exportado · {destination}", 7000)
         except Exception as exc:
             QMessageBox.warning(self, "No se pudo exportar MP3", str(exc))
-
-    def open_full_synthesis(self):
-        profiles = self.store.load_profiles()
-        output_dir = self.settings.get("audio_output_dir", str(DEFAULT_AUDIO_OUTPUT))
-        dialog = FullSynthesisDialog(
-            self.host_edit.text().strip(),
-            self.port_edit.value(),
-            profiles,
-            output_dir,
-            self,
-        )
-        dialog.exec()
 
     def closeEvent(self, event):
         if self.worker and self.worker.isRunning():
