@@ -1808,8 +1808,41 @@ class MainWindow(QMainWindow):
         if self._book_queue_active:
             all_done = bool(project.get("segments")) and all(s.get("status") == "completed" for s in project["segments"])
             if all_done and not self._book_queue_stop_requested:
-                self._mark_book_queue_item("Completado")
-                self._book_queue_advance_pending = True
+                try:
+                    paths = [Path(segment["audio_path"]) for segment in project["segments"]]
+                    if any(not path.is_file() for path in paths):
+                        raise FileNotFoundError("No se encontró uno de los WAV de los fragmentos.")
+                    wav_path = self.store.chapter_wav_path(project)
+                    duration = join_wav_files(paths, wav_path)
+                    project["chapter_wav"] = str(wav_path)
+                    project["chapter_wav_created_at"] = utc_now()
+
+                    mp3_path = self.store.chapter_mp3_path(project)
+                    mp3_bitrate = 192
+                    export_mp3(wav_path, mp3_path, mp3_bitrate)
+                    project["chapter_mp3"] = str(mp3_path)
+                    project["mp3_bitrate_kbps"] = mp3_bitrate
+                    project["chapter_mp3_created_at"] = utc_now()
+                    self.store.save_project(project)
+                    self._refresh_segments()
+                    self._update_audio_details()
+                    self._mark_book_queue_item("Completado")
+                    self.statusBar().showMessage(
+                        f"Capítulo completado · WAV maestro y MP3 listos · {duration / 60:.1f} min",
+                        10000,
+                    )
+                    self._book_queue_advance_pending = True
+                except Exception as exc:
+                    self._mark_book_queue_item("Error al exportar")
+                    self._book_queue_active = False
+                    self._book_queue_advance_pending = False
+                    self._set_generation_controls(False)
+                    self.statusBar().showMessage("La cola se detuvo: no se pudieron crear los archivos maestros.")
+                    QMessageBox.warning(
+                        self,
+                        "No se pudieron crear los archivos del capítulo",
+                        f"El capítulo se sintetizó, pero falló la creación del WAV maestro o del MP3.\n\n{exc}",
+                    )
             else:
                 self._mark_book_queue_item("Detenido")
                 self._book_queue_active = False
